@@ -1,7 +1,7 @@
 package io.github.yearnlune.outx.core.domain
 
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 
 /**
  * Core domain model for Inbox pattern (idempotency).
@@ -11,9 +11,9 @@ import java.util.UUID
  */
 data class InboxEvent(
     /**
-     * Database primary key (auto-generated)
+     * Database primary key (auto-generated). Null before persistence.
      */
-    val id: Long? = null,
+    val id: Long?,
 
     /**
      * Producer service that sent this event
@@ -50,6 +50,7 @@ data class InboxEvent(
             eventType: String
         ): InboxEvent {
             return InboxEvent(
+                id = null,
                 producerService = producerService,
                 eventId = eventId,
                 eventType = eventType

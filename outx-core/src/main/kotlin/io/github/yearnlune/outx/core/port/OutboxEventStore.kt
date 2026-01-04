@@ -3,6 +3,7 @@ package io.github.yearnlune.outx.core.port
 import io.github.yearnlune.outx.core.domain.EventStatus
 import io.github.yearnlune.outx.core.domain.OutboxEvent
 import java.time.Instant
+import java.util.*
 
 /**
  * Port interface for Outbox event persistence.
@@ -22,7 +23,7 @@ interface OutboxEventStore {
     /**
      * Finds an event by its event ID (UUID)
      */
-    fun findByEventId(eventId: String): OutboxEvent?
+    fun findByEventId(eventId: UUID): OutboxEvent?
 
     /**
      * Claims events for processing using optimistic locking.

@@ -71,7 +71,7 @@ class OutboxEventDispatcher(
                 try {
                     pollAndPublish()
                     Thread.sleep(config.pollingInterval.toMillis())
-                } catch (e: InterruptedException) {
+                } catch (_: InterruptedException) {
                     logger.debug { "Polling thread interrupted" }
                     break
                 } catch (e: Exception) {
@@ -89,7 +89,7 @@ class OutboxEventDispatcher(
                 try {
                     cleanupExpiredLocks()
                     Thread.sleep(config.lockCleanupInterval.toMillis())
-                } catch (e: InterruptedException) {
+                } catch (_: InterruptedException) {
                     logger.debug { "Cleanup thread interrupted" }
                     break
                 } catch (e: Exception) {
@@ -103,9 +103,9 @@ class OutboxEventDispatcher(
 
     /**
      * Main polling logic:
-     * 1. Claim events from store (with ordering guarantee)
+     * 1. Claim events from the store (with an ordering guarantee)
      * 2. Publish each event
-     * 3. Update status based on result
+     * 3. Update status based on a result
      */
     private fun pollAndPublish() {
         val events = eventStore.claimEvents(
@@ -140,7 +140,7 @@ class OutboxEventDispatcher(
 
             // Success
             eventStore.updateStatus(
-                id = event.id!!,
+                id = requirePersistedId(event),
                 status = EventStatus.SENT,
                 sentAt = Instant.now()
             )
@@ -167,7 +167,7 @@ class OutboxEventDispatcher(
             logger.warn { "Event ${event.eventId} exceeded max retries ($newRetryCount/${config.maxRetryAttempts}), marking as DEAD" }
 
             eventStore.updateStatus(
-                id = event.id!!,
+                id = requirePersistedId(event),
                 status = EventStatus.DEAD,
                 errorMessage = "Max retries exceeded: ${error.message}",
                 retryCount = newRetryCount
@@ -180,7 +180,7 @@ class OutboxEventDispatcher(
             logger.info { "Scheduling retry for event ${event.eventId} in $retryDelay (attempt $newRetryCount/${config.maxRetryAttempts})" }
 
             eventStore.updateStatus(
-                id = event.id!!,
+                id = requirePersistedId(event),
                 status = EventStatus.FAILED,
                 errorMessage = error.message,
                 retryCount = newRetryCount,
@@ -206,10 +206,10 @@ class OutboxEventDispatcher(
 
         expiredEvents.forEach { event ->
             try {
-                eventStore.releaseLock(event.id!!)
+                eventStore.releaseLock(requirePersistedId(event))
                 logger.info { "Released expired lock for event ${event.eventId} (was locked by ${event.lockedBy})" }
             } catch (e: Exception) {
-                logger.error(e) { "Failed to release lock for event ${event.id}" }
+                logger.error(e) { "Failed to release lock for event ${event.eventId}" }
             }
         }
     }
@@ -223,4 +223,8 @@ class OutboxEventDispatcher(
      * Returns dispatcher ID
      */
     fun getDispatcherId(): String = config.dispatcherId
+
+    private fun requirePersistedId(event: OutboxEvent): Long {
+        return requireNotNull(event.id) { "OutboxEvent.id is null for persisted event ${event.eventId}" }
+    }
 }

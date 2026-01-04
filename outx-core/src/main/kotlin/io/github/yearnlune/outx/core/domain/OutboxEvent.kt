@@ -1,7 +1,7 @@
 package io.github.yearnlune.outx.core.domain
 
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 
 /**
  * Core domain model for Outbox pattern.
@@ -12,9 +12,9 @@ import java.util.UUID
  */
 data class OutboxEvent(
     /**
-     * Database primary key (auto-generated)
+     * Database primary key (auto-generated). Null before persistence.
      */
-    val id: Long? = null,
+    val id: Long?,
 
     /**
      * Unique event identifier (UUID)
@@ -117,6 +117,7 @@ data class OutboxEvent(
             orderingKey: String? = null
         ): OutboxEvent {
             return OutboxEvent(
+                id = null,
                 eventId = UUID.randomUUID(),
                 eventType = eventType,
                 aggregateType = aggregateType,

@@ -1,6 +1,9 @@
 package io.github.yearnlune.outx.core.config
 
+import java.net.InetAddress
 import java.time.Duration
+import java.util.*
+import kotlin.math.pow
 
 /**
  * Configuration for Outbox event dispatcher
@@ -54,12 +57,8 @@ data class DispatcherConfig(
 ) {
     companion object {
         private fun generateDispatcherId(): String {
-            val hostname = try {
-                java.net.InetAddress.getLocalHost().hostName
-            } catch (e: Exception) {
-                "unknown"
-            }
-            val uuid = java.util.UUID.randomUUID().toString().substring(0, 8)
+            val hostname = runCatching { InetAddress.getLocalHost().hostName }.getOrDefault("unknown")
+            val uuid = UUID.randomUUID().toString().substring(0, 8)
             return "$hostname-$uuid"
         }
     }
@@ -70,8 +69,7 @@ data class DispatcherConfig(
     fun calculateRetryDelay(retryCount: Int): Duration {
         if (retryCount <= 0) return initialRetryDelay
 
-        val delaySeconds = initialRetryDelay.seconds *
-            Math.pow(retryBackoffMultiplier, retryCount.toDouble())
+        val delaySeconds = initialRetryDelay.seconds * retryBackoffMultiplier.pow(retryCount.toDouble())
 
         val calculatedDelay = Duration.ofSeconds(delaySeconds.toLong())
 
